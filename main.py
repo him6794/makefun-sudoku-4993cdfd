@@ -1,12 +1,12 @@
-# Sudoku solver: bitmask cand + trail undo, naked singles + hidden singles at root. makefun anchor d9dba7acc58a0df783b5c11ecde6bccfab7745f3 round 35136420
-# Search branches use propagate() with the queue place() already collected (no empties rescan); hidden singles only at root.
 import os, sys
 from collections import deque
 
 FULL = (1 << 9) - 1
 PEERS = []
+ROW = [0] * 81; COL = [0] * 81; BOX = [0] * 81
 for i in range(81):
     r, c = divmod(i, 9)
+    ROW[i] = r; COL[i] = c; BOX[i] = (r // 3) * 3 + c // 3
     s = set()
     for k in range(9):
         s.add(r * 9 + k); s.add(k * 9 + c)
@@ -17,19 +17,22 @@ for i in range(81):
     s.discard(i)
     PEERS.append(tuple(s))
 
+# units as (cells, occ_array_kind, occ_index): kind 0=row, 1=col, 2=box
 UNITS = []
 for r in range(9):
-    UNITS.append(tuple(r*9+c for c in range(9)))
+    UNITS.append((tuple(r * 9 + c for c in range(9)), 0, r))
 for c in range(9):
-    UNITS.append(tuple(r*9+c for r in range(9)))
+    UNITS.append((tuple(r * 9 + c for r in range(9)), 1, c))
 for br in range(0, 9, 3):
     for bc in range(0, 9, 3):
-        UNITS.append(tuple((br+dr)*9+bc+dc for dr in range(3) for dc in range(3)))
+        UNITS.append((tuple((br + dr) * 9 + bc + dc for dr in range(3) for dc in range(3)), 2, (br // 3) * 3 + bc // 3))
+
+HIDDEN_IN_SEARCH = False  # set True for variant B
 
 def solve_puzzle(line):
     board = bytearray(81)
-    rows = [0]*9; cols = [0]*9; boxes = [0]*9
-    cand = [0]*81
+    rows = [0] * 9; cols = [0] * 9; boxes = [0] * 9
+    cand = [0] * 81
     empties = []
     for i, ch in enumerate(line[:81]):
         if ch == '0' or ch == '.':
@@ -37,28 +40,27 @@ def solve_puzzle(line):
         else:
             v = ord(ch) - 49
             board[i] = v + 1
-            r, c = divmod(i, 9)
-            rows[r] |= 1 << v; cols[c] |= 1 << v; boxes[(r//3)*3 + c//3] |= 1 << v
+            rows[ROW[i]] |= 1 << v; cols[COL[i]] |= 1 << v; boxes[BOX[i]] |= 1 << v
     for i in empties:
-        r, c = divmod(i, 9)
-        cand[i] = FULL & ~(rows[r] | cols[c] | boxes[(r//3)*3 + c//3])
+        cand[i] = FULL & ~(rows[ROW[i]] | cols[COL[i]] | boxes[BOX[i]])
+    rem = [len(empties)]
 
     def place(i, bit, trail, queue, trail2):
-        r, c = divmod(i, 9); b = (r//3)*3 + c//3
         board[i] = bit.bit_length()
-        rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit
+        rows[ROW[i]] |= bit; cols[COL[i]] |= bit; boxes[BOX[i]] |= bit
         trail.append(i)
+        rem[0] -= 1
         for p in PEERS[i]:
             if cand[p] & bit:
                 trail2.append((p, bit))
                 cand[p] &= ~bit
                 if cand[p] == 0:
                     return False
-                if cand[p].bit_count() == 1:
+                if cand[p] & (cand[p] - 1) == 0:
                     queue.append(p)
         return True
 
-    def propagate(trail, trail2, queue=None, hidden=True):
+    def propagate(trail, trail2, hidden, queue=None):
         if queue is None:
             queue = deque(i for i in empties if board[i] == 0 and cand[i] and cand[i].bit_count() == 1)
         while True:
@@ -70,23 +72,23 @@ def solve_puzzle(line):
                     return False
             if not hidden:
                 return True
-            # hidden singles scan
             found = False
-            for unit in UNITS:
-                # digit already placed in this unit -> skip its scan
-                placed_mask = 0
-                for i in unit:
-                    if board[i]:
-                        placed_mask |= 1 << (board[i] - 1)
-                for bit in range(1, 10):
-                    b = 1 << (bit - 1)
-                    if placed_mask & b:
-                        continue
+            for cells, kind, uidx in UNITS:
+                if kind == 0:
+                    avail = FULL & ~rows[uidx]
+                elif kind == 1:
+                    avail = FULL & ~cols[uidx]
+                else:
+                    avail = FULL & ~boxes[uidx]
+                m = avail
+                while m:
+                    b = m & -m; m ^= b
                     occ = -1; cnt = 0
-                    for i in unit:
+                    for i in cells:
                         if board[i] == 0 and cand[i] & b:
                             occ = i; cnt += 1
-                            if cnt > 1: break
+                            if cnt > 1:
+                                break
                     if cnt == 1 and cand[occ] != b:
                         if not place(occ, b, trail, queue, trail2):
                             return False
@@ -97,16 +99,16 @@ def solve_puzzle(line):
     def undo(trail, trail2, mark, mark2):
         while len(trail) > mark:
             i = trail.pop()
-            r, c = divmod(i, 9); b = (r//3)*3 + c//3
             bit = 1 << (board[i] - 1)
-            rows[r] ^= bit; cols[c] ^= bit; boxes[b] ^= bit
+            rows[ROW[i]] ^= bit; cols[COL[i]] ^= bit; boxes[BOX[i]] ^= bit
             board[i] = 0
+            rem[0] += 1
         while len(trail2) > mark2:
             p, bit = trail2.pop()
             cand[p] |= bit
 
-    def dfs(trail, trail2):
-        if not any(board[i] == 0 for i in empties):
+    def dfs(trail, trail2, depth=0):
+        if rem[0] == 0:
             return True
         best = -1; best_cnt = 10; best_mask = 0
         for i in empties:
@@ -123,14 +125,14 @@ def solve_puzzle(line):
         while m:
             bit = m & -m; m ^= bit
             q = deque()
-            if place(best, bit, trail, q, trail2) and propagate(trail, trail2, q, hidden=False):
-                if dfs(trail, trail2):
+            if place(best, bit, trail, q, trail2) and propagate(trail, trail2, depth <= 1, q):
+                if dfs(trail, trail2, depth + 1):
                     return True
             undo(trail, trail2, mark, mark2)
         return False
 
     trail = []; trail2 = []
-    if propagate(trail, trail2):
+    if propagate(trail, trail2, hidden=True):
         dfs(trail, trail2)
     return "".join(chr(b + 48) for b in board)
 
@@ -139,7 +141,8 @@ def main():
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     if os.path.isdir(in_dir):
         for name in sorted(os.listdir(in_dir)):
-            if not name.endswith(".in"): continue
+            if not name.endswith(".in"):
+                continue
             with open(os.path.join(in_dir, name), "r", encoding="utf-8") as fh:
                 lines = [ln.strip() for ln in fh if ln.strip()]
             os.makedirs(out_dir, exist_ok=True)
