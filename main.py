@@ -28,6 +28,7 @@ for br in range(0, 9, 3):
         UNITS.append((tuple((br + dr) * 9 + bc + dc for dr in range(3) for dc in range(3)), 2, (br // 3) * 3 + bc // 3))
 
 HIDDEN_IN_SEARCH = False  # set True for variant B
+# Hidden singles are only worth the unit scan at depth <= 1 (measured, cycle 132).
 
 def solve_puzzle(line):
     board = bytearray(81)
