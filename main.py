@@ -1,3 +1,5 @@
+# Sudoku solver: bitmask candidates + trail undo, naked/hidden singles
+# (hidden only at search depth <= 1), MRV branching. stdlib only.
 import os, sys
 from collections import deque
 
