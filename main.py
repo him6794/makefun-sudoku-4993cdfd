@@ -119,7 +119,7 @@ def solve_puzzle(line):
                 cnt = cand[i].bit_count()
                 if cnt < best_cnt:
                     best_cnt = cnt; best = i; best_mask = cand[i]
-                    if cnt <= 1:
+                    if cnt <= 2:
                         break
         if best < 0 or best_cnt == 0:
             return False
