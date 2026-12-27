@@ -133,7 +133,7 @@ def solve_puzzle(line):
         mark = len(trail); mark2 = len(trail2)
         m = best_mask
         while m:
-            bit = m & -m; m ^= bit
+            bit = 1 << (m.bit_length() - 1); m ^= bit
             q = deque()
             if place(best, bit, trail, q, trail2) and propagate(trail, trail2, depth <= 1, q):
                 if dfs(trail, trail2, depth + 1):
