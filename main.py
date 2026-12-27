@@ -98,6 +98,13 @@ def solve_puzzle(line):
                         found = True
             if not found:
                 return True
+            while queue:
+                i = queue.popleft()
+                if board[i] or cand[i].bit_count() != 1:
+                    continue
+                if not place(i, cand[i], trail, queue, trail2):
+                    return False
+            return True
 
     def undo(trail, trail2, mark, mark2):
         while len(trail) > mark:
