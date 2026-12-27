@@ -48,18 +48,20 @@ def solve_puzzle(line):
         cand[i] = FULL & ~(rows[ROW[i]] | cols[COL[i]] | boxes[BOX[i]])
     rem = [len(empties)]
 
-    def place(i, bit, trail, queue, trail2):
-        board[i] = bit.bit_length()
-        rows[ROW[i]] |= bit; cols[COL[i]] |= bit; boxes[BOX[i]] |= bit
+    def place(i, bit, trail, queue, trail2,
+              _board=board, _rows=rows, _cols=cols, _boxes=boxes,
+              _cand=cand, _peers=PEERS, _bl=int.bit_length):
+        _board[i] = _bl(bit)
+        _rows[ROW[i]] |= bit; _cols[COL[i]] |= bit; _boxes[BOX[i]] |= bit
         trail.append(i)
         rem[0] -= 1
-        for p in PEERS[i]:
-            if cand[p] & bit:
+        for p in _peers[i]:
+            if _cand[p] & bit:
                 trail2.append((p, bit))
-                cand[p] &= ~bit
-                if cand[p] == 0:
+                _cand[p] &= ~bit
+                if _cand[p] == 0:
                     return False
-                if cand[p] & (cand[p] - 1) == 0:
+                if _cand[p] & (_cand[p] - 1) == 0:
                     queue.append(p)
         return True
 
