@@ -66,12 +66,13 @@ def solve_puzzle(line):
     def propagate(trail, trail2, hidden, queue=None):
         if queue is None:
             queue = deque(i for i in empties if board[i] == 0 and cand[i] and cand[i].bit_count() == 1)
+        _board = board; _cand = cand
         while True:
             while queue:
                 i = queue.popleft()
-                if board[i] or cand[i].bit_count() != 1:
+                if _board[i] or _cand[i].bit_count() != 1:
                     continue
-                if not place(i, cand[i], trail, queue, trail2):
+                if not place(i, _cand[i], trail, queue, trail2):
                     return False
             if not hidden:
                 return True
@@ -100,9 +101,9 @@ def solve_puzzle(line):
                 return True
             while queue:
                 i = queue.popleft()
-                if board[i] or cand[i].bit_count() != 1:
+                if _board[i] or _cand[i].bit_count() != 1:
                     continue
-                if not place(i, cand[i], trail, queue, trail2):
+                if not place(i, _cand[i], trail, queue, trail2):
                     return False
             return True
 
