@@ -74,7 +74,7 @@ def solve_puzzle(line):
 
     def propagate(trail, trail2, hidden, queue=None, trail3=None):
         if queue is None:
-            queue = deque(i for i in empties if cand[i] and cand[i].bit_count() == 1)
+            queue = deque(i for i in empties if IS_SINGLE[cand[i]])
         _board = board; _cand = cand
         while True:
             while queue:
