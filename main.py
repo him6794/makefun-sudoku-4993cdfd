@@ -60,9 +60,10 @@ def solve_puzzle(line):
         trail.append(i)
         rem[0] -= 1
         for p in _peers[i]:
-            if _cand[p] & bit:
+            _cp0 = _cand[p]
+            if _cp0 & bit:
                 trail2.append((p, bit))
-                cp = _cand[p] & ~bit
+                cp = _cp0 & ~bit
                 _cand[p] = cp
                 if cp == 0:
                     return False
