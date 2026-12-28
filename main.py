@@ -144,7 +144,7 @@ def solve_puzzle(line):
         mark3 = len(trail3) if trail3 is not None else None
         m = best_mask
         while m:
-            bit = 1 << (m.bit_length() - 1); m ^= bit
+            bit = m & -m; m ^= bit
             q = deque()
             if place(best, bit, trail, q, trail2, trail3) and propagate(trail, trail2, depth <= 1, q, trail3):
                 if dfs(trail, trail2, depth + 1, trail3):
