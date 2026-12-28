@@ -79,7 +79,7 @@ def solve_puzzle(line):
         while True:
             while queue:
                 i = queue.popleft()
-                if _board[i] or _cand[i].bit_count() != 1:
+                if _board[i] or not IS_SINGLE[_cand[i]]:
                     continue
                 if not place(i, _cand[i], trail, queue, trail2, trail3):
                     return False
@@ -107,7 +107,7 @@ def solve_puzzle(line):
                 return True
             while queue:
                 i = queue.popleft()
-                if _board[i] or _cand[i].bit_count() != 1:
+                if _board[i] or not IS_SINGLE[_cand[i]]:
                     continue
                 if not place(i, _cand[i], trail, queue, trail2, trail3):
                     return False
