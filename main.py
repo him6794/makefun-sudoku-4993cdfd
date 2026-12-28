@@ -79,6 +79,7 @@ def solve_puzzle(line):
             if not hidden:
                 return True
             found = False
+            _b = board; _c = cand
             for cells, kind, uidx in UNITS:
                 if kind == 0:
                     avail = FULL & ~rows[uidx]
@@ -91,11 +92,11 @@ def solve_puzzle(line):
                     b = m & -m; m ^= b
                     occ = -1; cnt = 0
                     for i in cells:
-                        if board[i] == 0 and cand[i] & b:
+                        if _b[i] == 0 and _c[i] & b:
                             occ = i; cnt += 1
                             if cnt > 1:
                                 break
-                    if cnt == 1 and cand[occ] != b:
+                    if cnt == 1 and _c[occ] != b:
                         if not place(occ, b, trail, queue, trail2):
                             return False
                         found = True
