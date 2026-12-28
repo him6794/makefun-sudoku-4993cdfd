@@ -99,7 +99,7 @@ def solve_puzzle(line):
                             occ = i; cnt += 1
                             if cnt > 1:
                                 break
-                    if cnt == 1 and _c[occ] != b:
+                    if cnt == 1:
                         if not place(occ, b, trail, queue, trail2, trail3):
                             return False
                         found = True
