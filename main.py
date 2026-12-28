@@ -95,7 +95,7 @@ def solve_puzzle(line):
                     b = m & -m; m ^= b
                     occ = -1; cnt = 0
                     for i in cells:
-                        if _b[i] == 0 and _c[i] & b:
+                        if _c[i] & b:
                             occ = i; cnt += 1
                             if cnt > 1:
                                 break
