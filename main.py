@@ -46,6 +46,7 @@ def solve_puzzle(line):
             rows[ROW[i]] |= 1 << v; cols[COL[i]] |= 1 << v; boxes[BOX[i]] |= 1 << v
     for i in empties:
         cand[i] = FULL & ~(rows[ROW[i]] | cols[COL[i]] | boxes[BOX[i]])
+    empties.sort(key=lambda i: cand[i].bit_count())
     rem = [len(empties)]
 
     def place(i, bit, trail, queue, trail2, trail3=None,
