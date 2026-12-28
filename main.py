@@ -4,6 +4,7 @@ import os, sys
 from collections import deque
 
 FULL = (1 << 9) - 1
+IS_SINGLE = tuple((x & (x - 1)) == 0 for x in range(512))
 PEERS = []
 ROW = [0] * 81; COL = [0] * 81; BOX = [0] * 81
 for i in range(81):
@@ -51,7 +52,7 @@ def solve_puzzle(line):
 
     def place(i, bit, trail, queue, trail2, trail3=None,
               _board=board, _rows=rows, _cols=cols, _boxes=boxes,
-              _cand=cand, _peers=PEERS, _bl=int.bit_length):
+              _cand=cand, _peers=PEERS, _bl=int.bit_length, _iss=IS_SINGLE):
         _board[i] = _bl(bit)
         if trail3 is not None:
             trail3.append((i, _cand[i]))
@@ -67,7 +68,7 @@ def solve_puzzle(line):
                 _cand[p] = cp
                 if cp == 0:
                     return False
-                if cp & (cp - 1) == 0:
+                if _iss[cp]:
                     queue.append(p)
         return True
 
