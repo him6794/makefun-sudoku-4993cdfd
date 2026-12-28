@@ -70,7 +70,7 @@ def solve_puzzle(line):
 
     def propagate(trail, trail2, hidden, queue=None, trail3=None):
         if queue is None:
-            queue = deque(i for i in empties if board[i] == 0 and cand[i] and cand[i].bit_count() == 1)
+            queue = deque(i for i in empties if cand[i] and cand[i].bit_count() == 1)
         _board = board; _cand = cand
         while True:
             while queue:
@@ -83,13 +83,9 @@ def solve_puzzle(line):
                 return True
             found = False
             _b = board; _c = cand
+            _occ = (rows, cols, boxes)
             for cells, kind, uidx in UNITS:
-                if kind == 0:
-                    avail = FULL & ~rows[uidx]
-                elif kind == 1:
-                    avail = FULL & ~cols[uidx]
-                else:
-                    avail = FULL & ~boxes[uidx]
+                avail = FULL & ~_occ[kind][uidx]
                 m = avail
                 while m:
                     b = m & -m; m ^= b
