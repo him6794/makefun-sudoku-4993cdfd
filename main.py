@@ -48,10 +48,13 @@ def solve_puzzle(line):
         cand[i] = FULL & ~(rows[ROW[i]] | cols[COL[i]] | boxes[BOX[i]])
     rem = [len(empties)]
 
-    def place(i, bit, trail, queue, trail2,
+    def place(i, bit, trail, queue, trail2, trail3=None,
               _board=board, _rows=rows, _cols=cols, _boxes=boxes,
               _cand=cand, _peers=PEERS, _bl=int.bit_length):
         _board[i] = _bl(bit)
+        if trail3 is not None:
+            trail3.append((i, _cand[i]))
+            _cand[i] = 0
         _rows[ROW[i]] |= bit; _cols[COL[i]] |= bit; _boxes[BOX[i]] |= bit
         trail.append(i)
         rem[0] -= 1
@@ -65,7 +68,7 @@ def solve_puzzle(line):
                     queue.append(p)
         return True
 
-    def propagate(trail, trail2, hidden, queue=None):
+    def propagate(trail, trail2, hidden, queue=None, trail3=None):
         if queue is None:
             queue = deque(i for i in empties if board[i] == 0 and cand[i] and cand[i].bit_count() == 1)
         _board = board; _cand = cand
@@ -74,7 +77,7 @@ def solve_puzzle(line):
                 i = queue.popleft()
                 if _board[i] or _cand[i].bit_count() != 1:
                     continue
-                if not place(i, _cand[i], trail, queue, trail2):
+                if not place(i, _cand[i], trail, queue, trail2, trail3):
                     return False
             if not hidden:
                 return True
@@ -97,7 +100,7 @@ def solve_puzzle(line):
                             if cnt > 1:
                                 break
                     if cnt == 1 and _c[occ] != b:
-                        if not place(occ, b, trail, queue, trail2):
+                        if not place(occ, b, trail, queue, trail2, trail3):
                             return False
                         found = True
             if not found:
@@ -106,11 +109,15 @@ def solve_puzzle(line):
                 i = queue.popleft()
                 if _board[i] or _cand[i].bit_count() != 1:
                     continue
-                if not place(i, _cand[i], trail, queue, trail2):
+                if not place(i, _cand[i], trail, queue, trail2, trail3):
                     return False
             return True
 
-    def undo(trail, trail2, mark, mark2):
+    def undo(trail, trail2, mark, mark2, trail3=None, mark3=None):
+        if trail3 is not None and mark3 is not None:
+            while len(trail3) > mark3:
+                i, old = trail3.pop()
+                cand[i] = old
         while len(trail) > mark:
             i = trail.pop()
             bit = 1 << (board[i] - 1)
@@ -121,7 +128,7 @@ def solve_puzzle(line):
             p, bit = trail2.pop()
             cand[p] |= bit
 
-    def dfs(trail, trail2, depth=0):
+    def dfs(trail, trail2, depth=0, trail3=None):
         if rem[0] == 0:
             return True
         best = -1; best_cnt = 10; best_mask = 0
@@ -135,19 +142,20 @@ def solve_puzzle(line):
         if best < 0 or best_cnt == 0:
             return False
         mark = len(trail); mark2 = len(trail2)
+        mark3 = len(trail3) if trail3 is not None else None
         m = best_mask
         while m:
             bit = 1 << (m.bit_length() - 1); m ^= bit
             q = deque()
-            if place(best, bit, trail, q, trail2) and propagate(trail, trail2, depth <= 1, q):
-                if dfs(trail, trail2, depth + 1):
+            if place(best, bit, trail, q, trail2, trail3) and propagate(trail, trail2, depth <= 1, q, trail3):
+                if dfs(trail, trail2, depth + 1, trail3):
                     return True
-            undo(trail, trail2, mark, mark2)
+            undo(trail, trail2, mark, mark2, trail3, mark3)
         return False
 
-    trail = []; trail2 = []
-    if propagate(trail, trail2, hidden=True):
-        dfs(trail, trail2)
+    trail = []; trail2 = []; trail3 = []
+    if propagate(trail, trail2, hidden=True, trail3=trail3):
+        dfs(trail, trail2, trail3=trail3)
     return "".join(chr(b + 48) for b in board)
 
 def main():
