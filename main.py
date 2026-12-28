@@ -61,10 +61,11 @@ def solve_puzzle(line):
         for p in _peers[i]:
             if _cand[p] & bit:
                 trail2.append((p, bit))
-                _cand[p] &= ~bit
-                if _cand[p] == 0:
+                cp = _cand[p] & ~bit
+                _cand[p] = cp
+                if cp == 0:
                     return False
-                if _cand[p] & (_cand[p] - 1) == 0:
+                if cp & (cp - 1) == 0:
                     queue.append(p)
         return True
 
@@ -128,11 +129,12 @@ def solve_puzzle(line):
         if rem[0] == 0:
             return True
         best = -1; best_cnt = 10; best_mask = 0
+        _bd = board; _cd = cand
         for i in empties:
-            if board[i] == 0:
-                cnt = cand[i].bit_count()
+            if _bd[i] == 0:
+                cnt = _cd[i].bit_count()
                 if cnt < best_cnt:
-                    best_cnt = cnt; best = i; best_mask = cand[i]
+                    best_cnt = cnt; best = i; best_mask = _cd[i]
                     if cnt <= 2:
                         break
         if best < 0 or best_cnt == 0:
